@@ -521,7 +521,7 @@ function renderProg(){
  }
  $('recs').innerHTML=recs.length?recs.map(r=>'<div class="rec"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>').join(''):'<p class="note">Aparecen cuando guardes tus primeras sesiones.</p>';
 }
-const mm=sec=>{const v=Math.round(sec/6)/10;return String(v).replace('.',',')+'′'};
+const mm=sec=>sec<60?sec+'″':(sec%60?fmt(sec):(sec/60)+'′');
 function fmtTxt(f){
  const it=f.items.map(x=>mm(x.d)+' '+String(x.n||'').toLowerCase()).join(' · ');
  return (f.prep?mm(f.prep)+' + ':'')+f.laps+' × ('+it+')'+(f.cool?' + '+mm(f.cool):'');
@@ -626,21 +626,23 @@ $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]')
 /* ---------- manual session (add or edit) ---------- */
 let mEdit=null;
 const fmtFromR=(r,laps)=>({prep:r.prep,cool:r.cool,laps:laps??r.laps,items:r.items.map(x=>({n:x.n,d:x.d}))});
+const tIn=(id,lab,sec,extra='')=>'<div '+extra+'><label class="f" for="'+id+'m">'+esc(lab)+'</label><div class="ms"><input type="number" min="0" inputmode="numeric" id="'+id+'m" class="tm" value="'+Math.floor(sec/60)+'" aria-label="'+esc(lab)+' minutos"><input type="number" min="0" max="59" inputmode="numeric" id="'+id+'s" class="ts" value="'+(sec%60)+'" aria-label="'+esc(lab)+' segundos"></div></div>';
 const numIn=(id,lab,val,extra='')=>'<div><label class="f" for="'+id+'">'+esc(lab)+'</label><input type="number" step="any" min="0" inputmode="decimal" id="'+id+'" value="'+esc(val)+'" '+extra+'></div>';
 function mFill(f,vals){
  const v=$('mrout').value,other=v==='other',r=other?null:S.routines[+v];
  $('motherw').hidden=!other;$('mdurw').hidden=!other;
  if(other){$('mfmt').innerHTML='';$('mvals').innerHTML='';mTot();return}
  f=f||fmtFromR(r);vals=vals||{};
- $('mfmt').innerHTML=numIn('fp','Calentamiento (min)',m1(f.prep))+
-  f.items.map((x,i)=>numIn('fi'+i,(x.n||'Intervalo '+(i+1))+' (min)',m1(x.d),'data-n="'+esc(x.n)+'" class="fi"')).join('')+
-  numIn('fl','Vueltas',f.laps,'step="1"')+numIn('fc','Vuelta a la calma (min)',m1(f.cool));
+ $('mfmt').innerHTML='<p class="note" style="grid-column:1/-1;margin:0">Tiempos en minutos y segundos.</p>'+tIn('fp','Calentamiento',f.prep)+
+  f.items.map((x,i)=>tIn('fi'+i,x.n||'Intervalo '+(i+1),x.d,'data-n="'+esc(x.n)+'" class="fi"')).join('')+
+  numIn('fl','Vueltas',f.laps,'step="1"')+tIn('fc','Vuelta a la calma',f.cool);
  $('mvals').innerHTML=r.fields.map((k,i)=>numIn('mv'+i,k,vals[k]??'','data-f="'+esc(k)+'"')).join('');
  mTot();
 }
 function readFmt(){
- const g=id=>Math.max(0,Math.round((Number($(id).value)||0)*60));
- return {prep:g('fp'),cool:g('fc'),laps:Math.max(0,Math.min(99,parseInt($('fl').value,10)||0)),items:[...document.querySelectorAll('#mfmt .fi')].map(el=>({n:el.dataset.n,d:Math.max(0,Math.round((Number(el.value)||0)*60))}))};
+ const tv=el=>Math.max(0,(parseInt(el.querySelector('.tm').value,10)||0)*60+Math.min(59,parseInt(el.querySelector('.ts').value,10)||0));
+ const g=id=>tv($(id+'m').closest('div[class~="ms"]').parentNode);
+ return {prep:g('fp'),cool:g('fc'),laps:Math.max(0,Math.min(99,parseInt($('fl').value,10)||0)),items:[...document.querySelectorAll('#mfmt .fi')].map(el=>({n:el.dataset.n,d:tv(el)}))};
 }
 function mTot(){
  if($('mrout').value==='other'){$('mtot').textContent='';return}
