@@ -138,12 +138,6 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
     <button class="b2" id="add">+ Agregar intervalo</button>
   </div>
 
-  <div class="card">
-    <h3>Ejercicios por vuelta (opcional)</h3>
-    <label class="f" for="exl">Uno por línea. El primer intervalo de cada vuelta toma el nombre del ejercicio, y las vueltas pasan a ser la cantidad de ejercicios.</label>
-    <textarea id="exl" rows="6" style="width:100%;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font:inherit;font-size:16px;color:inherit;resize:vertical"></textarea>
-    <div id="extrkw"><p class="note" style="margin:10px 0 4px">Anotar cuántas hiciste en:</p><div id="extrk" style="display:grid;gap:2px"></div></div>
-  </div>
 
   <div class="card">
     <div class="two">
@@ -168,6 +162,15 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
     <label class="chk"><input type="checkbox" id="cd"> Pitidos cortos en los últimos 3 segundos</label>
     <label class="chk"><input type="checkbox" id="half"> Aviso a la mitad de intervalos largos (más de 1 min)</label>
     <button class="b2" id="test">Probar pitido</button>
+  </div>
+
+  <div class="card">
+    <style>.exrow{display:grid;grid-template-columns:26px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.exrow:first-child{border-top:0}.exrow .x{min-height:44px;padding:0;background:transparent;border:1px solid var(--line);color:var(--soft)}.exrow .tk{grid-column:2/4;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft)}.exrow .tk input{width:20px;height:20px;accent-color:var(--acc)}</style>
+    <h3>Ejercicios de cada rutina</h3>
+    <p class="note" style="margin:0 0 10px">Son los nombres que ves en el cronómetro. Si tildás "Preguntarme cuántas hice", en el descanso después de ese ejercicio te pregunta la cantidad (como con las lagartijas).</p>
+    <select id="exr" class="sel" aria-label="Rutina a editar"></select>
+    <div id="exrows" style="margin-top:6px"></div>
+    <button class="b2" id="exadd" style="margin-top:8px">+ Agregar ejercicio</button>
   </div>
 
   <div class="card">
@@ -707,10 +710,7 @@ function renderEd(){
  $('rows').innerHTML=r.items.map((it,i)=>'<div class="row" data-i="'+i+'"><span class="dot" style="background:'+COLORS[i%COLORS.length]+'"></span><input type="text" class="n" maxlength="24" value="'+esc(it.n)+'" aria-label="Nombre del intervalo '+(i+1)+'"><input type="number" class="m" min="0" max="99" inputmode="numeric" value="'+Math.floor(it.d/60)+'" aria-label="Minutos"><input type="number" class="s" min="0" max="59" inputmode="numeric" value="'+(it.d%60)+'" aria-label="Segundos"><button class="x" aria-label="Quitar intervalo">✕</button></div>').join('');
  $('laps').value=r.laps;$('pm').value=Math.floor(r.prep/60);$('ps').value=r.prep%60;$('cm').value=Math.floor(r.cool/60);$('cs').value=r.cool%60;
  $('flds').value=r.fields.join(', ');
- if(document.activeElement!==$('exl'))$('exl').value=(r.ex||[]).map(x=>x.n).join('\n');
  $('laps').disabled=!!(r.ex&&r.ex.length);
- $('extrkw').hidden=!(r.ex&&r.ex.length);
- $('extrk').innerHTML=(r.ex||[]).map((x,i)=>'<label class="chk" style="min-height:36px"><input type="checkbox" data-i="'+i+'"'+(x.track?' checked':'')+'> '+esc(x.n)+'</label>').join('');
  $('cd').checked=!!S.cd;$('half').checked=!!S.half;
  sum();
 }
@@ -724,16 +724,12 @@ function readEd(){
  r.prep=nn($('pm').value)*60+Math.min(59,nn($('ps').value));
  r.cool=nn($('cm').value)*60+Math.min(59,nn($('cs').value));
  r.fields=$('flds').value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8);
- const old=new Map((r.ex||[]).map(x=>[x.n,x]));
- r.ex=$('exl').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,60).map(n=>old.get(n)||{n});
- if(r.ex.length){r.laps=r.ex.length;$('laps').value=r.laps}$('laps').disabled=!!r.ex.length;
+ if(r.ex&&r.ex.length){r.laps=r.ex.length;$('laps').value=r.laps}
  save();renderSel();sum();load();renderToday();renderEst();
- if(document.activeElement===$('exl')){$('extrkw').hidden=!r.ex.length;$('extrk').innerHTML=r.ex.map((x,i)=>'<label class="chk" style="min-height:36px"><input type="checkbox" data-i="'+i+'"'+(x.track?' checked':'')+'> '+esc(x.n)+'</label>').join('')}
 }
 const edIn=e=>{
- if(e.target.closest&&e.target.closest('#extrk')){const r=R(),x=r.ex[+e.target.dataset.i];if(x){x.track=e.target.checked;save()}return}
  if(e.target.id==='cd'||e.target.id==='half'||e.target.id==='voice'){S[e.target.id]=e.target.checked;save();return}
- if(e.target.closest('#plan')||e.target.id==='estw'||e.target.id==='estd')return;
+ if(e.target.closest('#plan')||e.target.closest('#exrows')||e.target.id==='exr'||e.target.id==='estw'||e.target.id==='estd')return;
  readEd();
 };
 $('ed').addEventListener('input',edIn);$('aj').addEventListener('input',edIn);
@@ -776,6 +772,7 @@ function showTab(t){
  try{localStorage.setItem('intervalos.tab',t)}catch(e){}
  window.scrollTo(0,0);
  if(t==='prog')requestAnimationFrame(draw);
+ if(t==='aj')renderExEd();
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)showTab(b.dataset.t)});
 
@@ -1007,6 +1004,24 @@ const estIn=()=>{const r=S.routines.find(x=>x.kind==='stretch');if(!r)return;
  save();if(R()===r){renderEd();load()}$('estinfo').textContent=r.ex.length+' ejercicios · '+fmt(total(r))+' en total'};
 $('estw').addEventListener('change',estIn);$('estd').addEventListener('change',estIn);
 
+/* ---------- ejercicios (Ajustes) ---------- */
+let exR=null;
+function exRoutine(){const v=$('exr').value;return S.routines[+v]||null}
+function renderExEd(){
+ const cur=$('exr').value;
+ $('exr').innerHTML=S.routines.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+'</option>').join('');
+ $('exr').value=cur!==''&&S.routines[+cur]?cur:String(S.sel);
+ const r=exRoutine();if(!r)return;
+ $('exrows').innerHTML=(r.ex||[]).length?r.ex.map((x,i)=>'<div class="exrow"><span class="num note">'+(i+1)+'</span><input type="text" maxlength="40" data-i="'+i+'" value="'+esc(x.n)+'" aria-label="Nombre del ejercicio '+(i+1)+'"><button class="x" data-d="'+i+'" aria-label="Quitar ejercicio">✕</button><label class="tk"><input type="checkbox" data-t="'+i+'"'+(x.track?' checked':'')+'> Preguntarme cuántas hice</label></div>').join(''):'<p class="note">Esta rutina no tiene ejercicios con nombre: usa los nombres de los intervalos (por ejemplo "Trote" y "Caminata").</p>';
+}
+function exChanged(r){if(r.ex.length)r.laps=r.ex.length;save();if(R()===r){renderEd();load()}renderEst();renderToday()}
+$('exr').addEventListener('change',renderExEd);
+$('exrows').addEventListener('input',e=>{const r=exRoutine();if(!r)return;const t=e.target;
+ if(t.dataset.i!=null&&t.type==='text'){const x=r.ex[+t.dataset.i];if(x){x.n=t.value.trim()||('Ejercicio '+(+t.dataset.i+1));exChanged(r)}}
+ else if(t.dataset.t!=null){const x=r.ex[+t.dataset.t];if(x){x.track=t.checked;save()}}});
+$('exrows').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const r=exRoutine();if(!r)return;r.ex.splice(+b.dataset.d,1);if(!r.ex.length)r.laps=Math.max(1,r.laps);exChanged(r);renderExEd()});
+$('exadd').addEventListener('click',()=>{const r=exRoutine();if(!r)return;if(!Array.isArray(r.ex))r.ex=[];r.ex.push({n:'Ejercicio '+(r.ex.length+1)});exChanged(r);renderExEd();const ins=$('exrows').querySelectorAll('input[type=text]');const last=ins[ins.length-1];if(last){last.focus();last.select()}});
+
 /* ---------- plan + today ---------- */
 const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 function planOpts(cur){const o=[...S.routines.filter(r=>r.kind!=='stretch').map(r=>r.name),'Caminata','Descanso'];if(cur&&!o.includes(cur))o.unshift(cur);return o.map(n=>'<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('')}
@@ -1032,7 +1047,7 @@ setLock(false);
 
 
 
-renderPlan();
+renderPlan();renderExEd();
 renderSel();renderEd();load();renderProg();renderToday();
 {let t='timer';try{t=localStorage.getItem('intervalos.tab')||'timer'}catch(e){}if(!$('t-'+t))t='timer';showTab(t)}
 }
