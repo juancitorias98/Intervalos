@@ -127,12 +127,8 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
   <p class="h">Los cambios se guardan solos.</p>
 
   <div class="card">
-    <label class="f" for="rname">Nombre de la rutina</label>
-    <input type="text" id="rname" maxlength="40">
-  </div>
-
-  <div class="card">
-    <h3>Intervalos de cada vuelta</h3>
+    <h3>Bloques que se repiten</h3>
+    <p class="note" style="margin:-4px 0 10px">Lo que hacés en cada vuelta, en orden. Ej.: Trote 2:00 y Caminata 2:00.</p>
     <div class="hdr"><span></span><span>Nombre</span><span>Min</span><span>Seg</span><span></span></div>
     <div id="rows"></div>
     <button class="b2" id="add">+ Agregar intervalo</button>
@@ -141,9 +137,9 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
 
   <div class="card">
     <div class="two">
-      <div><label class="f" for="laps">Vueltas</label><input type="number" id="laps" min="1" max="99" inputmode="numeric"></div>
-      <div><label class="f">Preparación</label><div class="ms"><input type="number" id="pm" min="0" max="99" inputmode="numeric" aria-label="Preparación minutos"><input type="number" id="ps" min="0" max="59" inputmode="numeric" aria-label="Preparación segundos"></div></div>
-      <div><label class="f">Enfriamiento</label><div class="ms"><input type="number" id="cm" min="0" max="99" inputmode="numeric" aria-label="Enfriamiento minutos"><input type="number" id="cs" min="0" max="59" inputmode="numeric" aria-label="Enfriamiento segundos"></div></div>
+      <div><label class="f" for="laps">Vueltas (cuántas veces se repiten)</label><input type="number" id="laps" min="1" max="99" inputmode="numeric"></div>
+      <div><label class="f">Calentamiento (antes)</label><div class="ms"><input type="number" id="pm" min="0" max="99" inputmode="numeric" aria-label="Preparación minutos"><input type="number" id="ps" min="0" max="59" inputmode="numeric" aria-label="Preparación segundos"></div></div>
+      <div><label class="f">Vuelta a la calma (al final)</label><div class="ms"><input type="number" id="cm" min="0" max="99" inputmode="numeric" aria-label="Enfriamiento minutos"><input type="number" id="cs" min="0" max="59" inputmode="numeric" aria-label="Enfriamiento segundos"></div></div>
     </div>
     <p id="sum" class="num"></p>
   </div>
@@ -154,7 +150,47 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
 <div class="tab" id="t-aj" hidden>
 <section class="wrap" id="aj">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Ajustes</h2><button class="b2" id="upd" aria-label="Actualizar la app" style="display:flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button></div>
-  <p class="note" style="margin:0 0 14px">Para la rutina elegida en Timer y para toda la app.</p>
+  
+  <div class="card" id="rcard">
+    <style>#rlist .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}#rlist .rrow:first-child{border-top:0}#rlist .rrow small{color:var(--soft)}#rnewf,#rdelw{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:2px solid var(--line)}#rnewf[hidden],#rdelw[hidden]{display:none}.bred{background:#c62828;color:#fff}#rmsg{color:#15803d;font-weight:600;margin:8px 0 0}#rmsg:empty{display:none}</style>
+    <h3>Mis rutinas</h3>
+    <p class="note" style="margin:0 0 6px">Tocá un nombre para cambiarlo.</p>
+    <div id="rlist"></div>
+    <div class="btns" style="margin-top:10px"><button class="b1" id="rnew">+ Nueva rutina</button><button class="b2" id="rdelb">Borrar rutina</button></div>
+    <p id="rmsg"></p>
+    <form id="rnewf" hidden>
+      <h3 style="margin:0">Nueva rutina</h3>
+      <div><label class="f" for="nrn">Nombre</label><input type="text" id="nrn" maxlength="40" placeholder="Ej.: Bici fija" required></div>
+      <div><label class="f" for="nrt">Tipo</label><select id="nrt" class="sel">
+        <option value="int">Por bloques que se repiten (ej.: trote y caminata)</option>
+        <option value="ex">Por ejercicios con tiempo (ej.: 40/20)</option>
+        <option value="copy">Copia de una rutina que ya tengo</option>
+      </select></div>
+      <div id="nrint" class="g2">
+        <div><label class="f" for="nra">Bloque 1</label><input type="text" id="nra" value="Trote" maxlength="24"></div>
+        <div><label class="f">Duración</label><div class="ms"><input type="number" id="nram" value="2" min="0" inputmode="numeric" aria-label="Minutos"><input type="number" id="nras" value="0" min="0" max="59" inputmode="numeric" aria-label="Segundos"></div></div>
+        <div><label class="f" for="nrb">Bloque 2</label><input type="text" id="nrb" value="Caminata" maxlength="24"></div>
+        <div><label class="f">Duración</label><div class="ms"><input type="number" id="nrbm" value="2" min="0" inputmode="numeric" aria-label="Minutos"><input type="number" id="nrbs" value="0" min="0" max="59" inputmode="numeric" aria-label="Segundos"></div></div>
+        <div><label class="f" for="nrl">Vueltas</label><input type="number" id="nrl" value="5" min="1" max="99" inputmode="numeric"></div>
+        <div><label class="f" for="nrw">Calentamiento (min)</label><input type="number" id="nrw" value="5" min="0" max="60" inputmode="numeric"></div>
+      </div>
+      <div id="nrex" class="g2" hidden>
+        <div><label class="f" for="nrc">Cantidad de ejercicios</label><input type="number" id="nrc" value="10" min="1" max="60" inputmode="numeric"></div>
+        <div></div>
+        <div><label class="f" for="nrws">Segundos de ejercicio</label><input type="number" id="nrws" value="40" min="5" max="600" inputmode="numeric"></div>
+        <div><label class="f" for="nrds">Segundos de descanso</label><input type="number" id="nrds" value="20" min="0" max="300" inputmode="numeric"></div>
+      </div>
+      <div id="nrcp" hidden><label class="f" for="nrsrc">Copiar de</label><select id="nrsrc" class="sel"></select></div>
+      <div class="btns"><button type="button" class="b2" id="nrcancel">Cancelar</button><button type="submit" class="b1">Crear rutina</button></div>
+    </form>
+    <div id="rdelw" hidden>
+      <h3 style="margin:0">¿Cuáles querés borrar?</h3>
+      <div id="rdell" style="display:grid;gap:2px"></div>
+      <p class="note" style="margin:0">Las sesiones que ya guardaste no se borran.</p>
+      <div class="btns"><button class="b2" id="rdelc">Cancelar</button><button class="bred" id="rdelok">Borrar seleccionadas</button></div>
+    </div>
+  </div>
+
   <input type="hidden" id="flds">
 
   <div class="card">
@@ -169,8 +205,10 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
     <h3>Ejercicios de cada rutina</h3>
     <p class="note" style="margin:0 0 10px">Son los nombres que ves en el cronómetro. Si tildás "Preguntarme cuántas hice", en el descanso después de ese ejercicio te pregunta la cantidad (como con las lagartijas).</p>
     <select id="exr" class="sel" aria-label="Rutina a editar"></select>
+    <details id="exdet" style="margin-top:8px"><summary id="exsum" style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--acc)"></summary>
     <div id="exrows" style="margin-top:6px"></div>
     <button class="b2" id="exadd" style="margin-top:8px">+ Agregar ejercicio</button>
+    </details>
   </div>
 
   <div class="card">
@@ -179,15 +217,7 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
     <div id="plan" style="display:grid;gap:8px"></div>
   </div>
 
-  <div class="card">
-    <h3>Rutinas</h3>
-    <div class="btns">
-      <button class="b1" id="new">Nueva</button>
-      <button class="b2" id="dup">Duplicar</button>
-      <button class="b2" id="del">Borrar esta</button>
-    </div>
-    <p class="note" id="delmsg" hidden>Tocá de nuevo "Borrar esta" para confirmar.</p>
-  </div>
+
 
   <div class="card">
     <h3>Copia de seguridad</h3>
@@ -706,8 +736,7 @@ const ro=new ResizeObserver(draw);ro.observe($('chart'));
 function renderSel(){$('rsel').innerHTML=S.routines.map((r,i)=>'<option value="'+i+'"'+(i===S.sel?' selected':'')+'>'+esc(r.name||'Sin nombre')+'</option>').join('')}
 function renderEd(){
  const r=R();
- $('rname').value=r.name;
- $('rows').innerHTML=r.items.map((it,i)=>'<div class="row" data-i="'+i+'"><span class="dot" style="background:'+COLORS[i%COLORS.length]+'"></span><input type="text" class="n" maxlength="24" value="'+esc(it.n)+'" aria-label="Nombre del intervalo '+(i+1)+'"><input type="number" class="m" min="0" max="99" inputmode="numeric" value="'+Math.floor(it.d/60)+'" aria-label="Minutos"><input type="number" class="s" min="0" max="59" inputmode="numeric" value="'+(it.d%60)+'" aria-label="Segundos"><button class="x" aria-label="Quitar intervalo">✕</button></div>').join('');
+  $('rows').innerHTML=r.items.map((it,i)=>'<div class="row" data-i="'+i+'"><span class="dot" style="background:'+COLORS[i%COLORS.length]+'"></span><input type="text" class="n" maxlength="24" value="'+esc(it.n)+'" aria-label="Nombre del intervalo '+(i+1)+'"><input type="number" class="m" min="0" max="99" inputmode="numeric" value="'+Math.floor(it.d/60)+'" aria-label="Minutos"><input type="number" class="s" min="0" max="59" inputmode="numeric" value="'+(it.d%60)+'" aria-label="Segundos"><button class="x" aria-label="Quitar intervalo">✕</button></div>').join('');
  $('laps').value=r.laps;$('pm').value=Math.floor(r.prep/60);$('ps').value=r.prep%60;$('cm').value=Math.floor(r.cool/60);$('cs').value=r.cool%60;
  $('flds').value=r.fields.join(', ');
  $('laps').disabled=!!(r.ex&&r.ex.length);
@@ -718,7 +747,6 @@ function sum(){const r=R();$('sum').textContent='Duración total: '+fmt(total(r)
 const nn=v=>{v=parseInt(v,10);return isNaN(v)||v<0?0:v};
 function readEd(){
  const r=R();
- r.name=$('rname').value.trim()||'Sin nombre';
  r.items=[...document.querySelectorAll('#rows .row')].map(el=>({n:el.querySelector('.n').value.trim(),d:nn(el.querySelector('.m').value)*60+Math.min(59,nn(el.querySelector('.s').value))}));
  r.laps=Math.max(1,Math.min(99,nn($('laps').value)||1));
  r.prep=nn($('pm').value)*60+Math.min(59,nn($('ps').value));
@@ -729,7 +757,7 @@ function readEd(){
 }
 const edIn=e=>{
  if(e.target.id==='cd'||e.target.id==='half'||e.target.id==='voice'){S[e.target.id]=e.target.checked;save();return}
- if(e.target.closest('#plan')||e.target.closest('#exrows')||e.target.id==='exr'||e.target.id==='estw'||e.target.id==='estd')return;
+ if(e.target.closest('#plan')||e.target.closest('#exrows')||e.target.closest('#rcard')||e.target.id==='exr'||e.target.id==='estw'||e.target.id==='estd')return;
  readEd();
 };
 $('ed').addEventListener('input',edIn);$('aj').addEventListener('input',edIn);
@@ -740,14 +768,6 @@ $('rows').addEventListener('click',e=>{
 });
 $('add').addEventListener('click',()=>{const r=R();r.items.push({n:'Intervalo '+(r.items.length+1),d:30});save();renderEd();load()});
 $('rsel').addEventListener('change',e=>{S.sel=+e.target.value;save();renderEd();load()});
-$('new').addEventListener('click',()=>{S.routines.push({name:'Nueva rutina',items:[{n:'Trabajo',d:30},{n:'Descanso',d:15}],laps:8,prep:10,cool:0,fields:[]});S.sel=S.routines.length-1;save();renderSel();renderEd();load();$('rname').focus()});
-$('dup').addEventListener('click',()=>{const c=JSON.parse(JSON.stringify(R()));c.name=c.name+' (copia)';S.routines.push(c);S.sel=S.routines.length-1;save();renderSel();renderEd();load()});
-let delArm=false;
-$('del').addEventListener('click',()=>{
- if(S.routines.length<=1)return;
- if(!delArm){delArm=true;$('delmsg').hidden=false;setTimeout(()=>{delArm=false;$('delmsg').hidden=true},4000);return}
- delArm=false;$('delmsg').hidden=true;S.routines.splice(S.sel,1);S.sel=0;save();renderSel();renderEd();load();
-});
 $('test').addEventListener('click',()=>{const f=!unlocked;unlock();f?setTimeout(()=>play(SND.end),300):play(SND.end)});
 
 $('play').addEventListener('click',()=>running?pause():start());
@@ -772,7 +792,7 @@ function showTab(t){
  try{localStorage.setItem('intervalos.tab',t)}catch(e){}
  window.scrollTo(0,0);
  if(t==='prog')requestAnimationFrame(draw);
- if(t==='aj')renderExEd();
+ if(t==='aj'){renderExEd();renderRList()}
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)showTab(b.dataset.t)});
 
@@ -1004,18 +1024,59 @@ const estIn=()=>{const r=S.routines.find(x=>x.kind==='stretch');if(!r)return;
  save();if(R()===r){renderEd();load()}$('estinfo').textContent=r.ex.length+' ejercicios · '+fmt(total(r))+' en total'};
 $('estw').addEventListener('change',estIn);$('estd').addEventListener('change',estIn);
 
+/* ---------- mis rutinas (Ajustes) ---------- */
+function rMsg(t){$('rmsg').textContent=t;clearTimeout(rMsg.t);rMsg.t=setTimeout(()=>$('rmsg').textContent='',5000)}
+function renderRList(){
+ $('rlist').innerHTML=S.routines.map((r,i)=>'<div class="rrow"><input type="text" maxlength="40" data-i="'+i+'" value="'+esc(r.name)+'" aria-label="Nombre de la rutina"><small>'+(r.kind==='stretch'?'estiramiento':(r.ex&&r.ex.length?r.ex.length+' ejercicios':r.laps+' vueltas'))+'</small></div>').join('');
+}
+$('rlist').addEventListener('change',e=>{const i=+e.target.dataset.i,r=S.routines[i];if(!r)return;const old=r.name,nw=e.target.value.trim();
+ if(!nw||S.routines.some((x,j)=>j!==i&&x.name===nw)){e.target.value=old;rMsg('Ese nombre ya existe o está vacío.');return}
+ r.name=nw;S.plan=S.plan.map(p=>p===old?nw:p);save();renderSel();renderPlan();renderToday();renderExEd();rMsg('Nombre cambiado.')});
+function nrType(){const t=$('nrt').value;$('nrint').hidden=t!=='int';$('nrex').hidden=t!=='ex';$('nrcp').hidden=t!=='copy'}
+$('nrt').addEventListener('change',nrType);
+$('rnew').addEventListener('click',()=>{$('rdelw').hidden=true;$('rnewf').hidden=false;$('nrsrc').innerHTML=S.routines.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+'</option>').join('');$('nrn').value='';nrType();$('nrn').focus()});
+$('nrcancel').addEventListener('click',()=>{$('rnewf').hidden=true});
+$('rnewf').addEventListener('submit',e=>{
+ e.preventDefault();const name=$('nrn').value.trim();if(!name)return;
+ if(S.routines.some(r=>r.name===name)){rMsg('Ya tenés una rutina con ese nombre.');return}
+ const t=$('nrt').value,n=id=>Math.max(0,parseInt($(id).value,10)||0);let r;
+ if(t==='int')r={name,items:[{n:$('nra').value.trim()||'Bloque 1',d:n('nram')*60+Math.min(59,n('nras'))||60},{n:$('nrb').value.trim()||'Bloque 2',d:n('nrbm')*60+Math.min(59,n('nrbs'))||60}],laps:Math.max(1,n('nrl')),prep:n('nrw')*60,cool:0,fields:[],ex:[]};
+ else if(t==='ex'){const c=Math.max(1,Math.min(60,n('nrc')));r={name,items:[{n:'Ejercicio',d:Math.max(5,n('nrws'))},{n:'Descanso',d:n('nrds')}],laps:c,prep:10,cool:0,fields:[],ex:Array.from({length:c},(_,i)=>({n:'Ejercicio '+(i+1)}))}}
+ else{r=JSON.parse(JSON.stringify(S.routines[+$('nrsrc').value]));r.name=name;delete r.kind}
+ S.routines.push(r);S.sel=S.routines.length-1;save();
+ $('rnewf').hidden=true;renderSel();renderEd();load();renderRList();renderPlan();renderToday();
+ $('exr').value=String(S.sel);renderExEd();
+ if(t==='ex'){$('exdet').open=true;rMsg('Rutina creada y elegida en Timer. Abajo, en "Ejercicios de cada rutina", ponele nombre a cada ejercicio.')}
+ else rMsg('Rutina "'+name+'" creada y elegida en Timer.');
+});
+$('rdelb').addEventListener('click',()=>{$('rnewf').hidden=true;const list=S.routines.map((r,i)=>[r,i]).filter(([r])=>r.kind!=='stretch');
+ $('rdell').innerHTML=list.map(([r,i])=>'<label class="chk"><input type="checkbox" data-i="'+i+'"> '+esc(r.name)+'</label>').join('');$('rdelw').hidden=false;$('rdelok').textContent='Borrar seleccionadas'});
+$('rdelc').addEventListener('click',()=>{$('rdelw').hidden=true});
+$('rdelok').addEventListener('click',()=>{
+ const sel=[...$('rdell').querySelectorAll('input:checked')].map(x=>+x.dataset.i);if(!sel.length){rMsg('No elegiste ninguna.');return}
+ if(S.routines.filter(r=>r.kind!=='stretch').length-sel.length<1){rMsg('Tiene que quedar al menos una rutina.');return}
+ if($('rdelok').dataset.arm!=='1'){$('rdelok').dataset.arm='1';$('rdelok').textContent='Tocá de nuevo para borrar '+sel.length;setTimeout(()=>{$('rdelok').dataset.arm='';$('rdelok').textContent='Borrar seleccionadas'},4000);return}
+ $('rdelok').dataset.arm='';
+ const cur=R(),names=sel.map(i=>S.routines[i].name);
+ S.routines=S.routines.filter((r,i)=>!sel.includes(i));
+ S.sel=Math.max(0,S.routines.indexOf(cur));if(S.routines[S.sel].kind==='stretch')S.sel=S.routines.findIndex(r=>r.kind!=='stretch');
+ save();$('rdelw').hidden=true;renderSel();renderEd();load();renderRList();renderPlan();renderToday();$('exr').value=String(S.sel);renderExEd();
+ rMsg('Borrada'+(names.length>1?'s':'')+': '+names.join(', '));
+});
+
 /* ---------- ejercicios (Ajustes) ---------- */
 let exR=null;
 function exRoutine(){const v=$('exr').value;return S.routines[+v]||null}
 function renderExEd(){
  const cur=$('exr').value;
+ setTimeout(()=>{const r=exRoutine();$('exsum').textContent=r&&r.ex&&r.ex.length?'Ver los '+r.ex.length+' ejercicios':'Ver ejercicios'},0);
  $('exr').innerHTML=S.routines.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+'</option>').join('');
  $('exr').value=cur!==''&&S.routines[+cur]?cur:String(S.sel);
  const r=exRoutine();if(!r)return;
  $('exrows').innerHTML=(r.ex||[]).length?r.ex.map((x,i)=>'<div class="exrow"><span class="num note">'+(i+1)+'</span><input type="text" maxlength="40" data-i="'+i+'" value="'+esc(x.n)+'" aria-label="Nombre del ejercicio '+(i+1)+'"><button class="x" data-d="'+i+'" aria-label="Quitar ejercicio">✕</button><label class="tk"><input type="checkbox" data-t="'+i+'"'+(x.track?' checked':'')+'> Preguntarme cuántas hice</label></div>').join(''):'<p class="note">Esta rutina no tiene ejercicios con nombre: usa los nombres de los intervalos (por ejemplo "Trote" y "Caminata").</p>';
 }
 function exChanged(r){if(r.ex.length)r.laps=r.ex.length;save();if(R()===r){renderEd();load()}renderEst();renderToday()}
-$('exr').addEventListener('change',renderExEd);
+$('exr').addEventListener('change',()=>{$('exdet').open=false;renderExEd()});
 $('exrows').addEventListener('input',e=>{const r=exRoutine();if(!r)return;const t=e.target;
  if(t.dataset.i!=null&&t.type==='text'){const x=r.ex[+t.dataset.i];if(x){x.n=t.value.trim()||('Ejercicio '+(+t.dataset.i+1));exChanged(r)}}
  else if(t.dataset.t!=null){const x=r.ex[+t.dataset.t];if(x){x.track=t.checked;save()}}});
@@ -1047,7 +1108,7 @@ setLock(false);
 
 
 
-renderPlan();renderExEd();
+renderPlan();renderExEd();renderRList();
 renderSel();renderEd();load();renderProg();renderToday();
 {let t='timer';try{t=localStorage.getItem('intervalos.tab')||'timer'}catch(e){}if(!$('t-'+t))t='timer';showTab(t)}
 }
