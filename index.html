@@ -51,6 +51,7 @@ input[type=text],input[type=number]{width:100%;height:46px;border-radius:12px;bo
 #stage.hasfig #fig{display:block}
 #figlab{font-size:14px;opacity:.85;display:none}
 #stage.hasfig #figlab{display:block}
+#stage.est #rsel{display:none}#stage.est #top h1{flex:1}
 #lock{flex:none;width:44px;min-height:44px;padding:0;background:#ffffff1f;color:#fff;border:1px solid #ffffff40;position:relative;z-index:21;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 #lock.on{background:#fff;color:#111}
 #lockov{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
@@ -145,8 +146,8 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>Ajustes</h2><button class="b2" id="upd" aria-label="Actualizar la app" style="display:flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button></div>
   <p class="note" style="margin:0 0 14px">Para la rutina elegida en Timer y para toda la app.</p>
   <div class="card">
-    <h3>Datos a cargar al terminar</h3>
-    <label class="f" for="flds">Separados por coma. Ej.: Lagartijas completas, Velocidad de trote</label>
+    <h3>Anotaciones al terminar (opcional)</h3>
+    <label class="f" for="flds">Números que querés anotar después de esta rutina para ver tu evolución en Progreso. Por ejemplo, en la 40/20: cuántas lagartijas hiciste completas, sin apoyar las rodillas. Separalos con coma, o dejalo vacío si no querés anotar nada.</label>
     <input type="text" id="flds" maxlength="200">
   </div>
 
@@ -161,7 +162,7 @@ label.f{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
 
   <div class="card">
     <h3>Plan semanal</h3>
-    <p class="note" style="margin:0 0 8px">Qué toca cada día. Aparece arriba del formato en Timer.</p>
+    <p class="note" style="margin:0 0 8px">Qué toca cada día. El objetivo semanal de Progreso cuenta estos entrenamientos; el estiramiento se cuenta aparte. Aparece arriba del formato en Timer.</p>
     <div id="plan" style="display:grid;gap:8px"></div>
   </div>
 
@@ -311,6 +312,12 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   </div>
 
   <div class="card">
+    <style>#stwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}#stwk span{height:40px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--soft)}#stwk span.on{background:#0e7490;color:#fff}#stwk span.td{outline:2px solid var(--ink);outline-offset:-2px}</style>
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>Estiramiento esta semana: <b id="sttxt" class="num"></b></span><span class="note num" id="ststreak"></span></div>
+    <div id="stwk"></div>
+  </div>
+
+  <div class="card">
     <h3>Minutos por semana</h3>
     <div id="weeks" class="num"></div>
   </div>
@@ -372,6 +379,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const fmt=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60),x=s%60;return m+':'+pad(x)};
 const mins=s=>Math.round(s/60);
+const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
 const hue=name=>{let h=0;for(const c of String(name))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 
 const defFields={'Rutina 40/20':['Lagartijas completas'],'Cinta intervalos':['Velocidad de trote (km/h)','Velocidad de caminata (km/h)']};
@@ -385,12 +393,13 @@ const STRETCH=()=>({name:'Estiramiento',kind:'stretch',items:[{n:'Ejercicio',d:4
  {n:'Cat-cow',f:'catcow'},{n:'Pie delante y rotación · lado 1',f:'wgs'},{n:'Pie delante y rotación · lado 2',f:'wgs'},
  {n:'Apertura en la pared · lado 1',f:'wall'},{n:'Apertura en la pared · lado 2',f:'wall'},
  {n:'Dorsiflexión de tobillo · pierna 1',f:'ankle'},{n:'Dorsiflexión de tobillo · pierna 2',f:'ankle'},
- {n:'Sentadilla lateral alternada',f:'cossack'},{n:'Glúteo acostado, alternando',f:'fig4'},{n:'Cuádriceps, alternando',f:'quad'},
- {n:'Caminata de manos en el suelo',f:'walkout'},{n:'Isquios acostado, alternando',f:'ham'},{n:'Sentadilla profunda',f:'deep'}],laps:13});
+ {n:'Sentadilla lateral alternada',f:'cossack'},{n:'Glúteo acostado · pierna 1',f:'fig4'},{n:'Glúteo acostado · pierna 2',f:'fig4'},{n:'Cuádriceps, alternando',f:'quad'},
+ {n:'Caminata de manos en el suelo',f:'walkout'},{n:'Isquios acostado · pierna 1',f:'ham'},{n:'Isquios acostado · pierna 2',f:'ham'},{n:'Sentadilla profunda',f:'deep'}],laps:15});
 const PLAN0=()=>['Rutina 40/20','Cinta intervalos','Rutina 40/20','Cinta intervalos','Rutina 40/20','Cinta intervalos','Descanso'];
 function fix(s){
  if(!s||!Array.isArray(s.routines)||!s.routines.length)s=defaults();
  if(!s.routines.some(r=>r.kind==='stretch'))s.routines.push(STRETCH());
+ s.routines.forEach(r=>{if(r.kind!=='stretch'||!Array.isArray(r.ex))return;const out=[];r.ex.forEach(x=>{const m=/^(Glúteo acostado|Isquios acostado), alternando$/.exec(x.n);if(m){out.push({n:m[1]+' · pierna 1',f:x.f},{n:m[1]+' · pierna 2',f:x.f})}else out.push(x)});r.ex=out});
  s.routines.forEach(r=>{if(r.name==='Rutina 40/20'&&!r.ex&&!r._exInit){r.ex=EX4020.map(n=>({n}));r._exInit=1}if(!Array.isArray(r.ex))r.ex=[];r.ex=r.ex.map(x=>typeof x==='string'?{n:x}:x).filter(x=>x&&x.n);if(r.ex.length)r.laps=r.ex.length});
  if(!Array.isArray(s.plan)||s.plan.length!==7)s.plan=PLAN0();
  if(s.voice===undefined)s.voice=true;
@@ -463,16 +472,22 @@ const keep=mk([[0,1,0]],true);keep.loop=true;
 let unlocked=false;
 function unlock(){
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
- if(!vReady&&'speechSynthesis' in window){vReady=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+ 
  if(!unlocked){unlocked=true;for(const a of Object.values(SND)){try{a.muted=true;const p=a.play();p&&p.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})}catch(e){}}}
  try{keep.play().catch(()=>{})}catch(e){}
 }
 /* voice */
 let vReady=false;
-function say(t){
- if(!S.voice||!('speechSynthesis' in window))return;
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-AR';const vs=speechSynthesis.getVoices(),v=vs.find(v=>/^es[-_]AR/i.test(v.lang))||vs.find(v=>/^es[-_](MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang));if(v)u.voice=v;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}
+function say(t,force){
+ if((!S.voice&&!force)||!('speechSynthesis' in window))return;
+ try{const ss=window.speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';
+  const vs=ss.getVoices(),v=vs.find(v=>/^es[-_]AR/i.test(v.lang))||vs.find(v=>/^es[-_](MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang));
+  if(v){u.voice=v;u.lang=v.lang}u.rate=1;u.volume=1;ss.speak(u);if(ss.paused)ss.resume();
+ }catch(e){}
 }
+if('speechSynthesis' in window){try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}}
+
 function announce(st){
  if(!st)return;
  if(st.nextEx)say((st.n==='Preparación'?'Preparate. Primero: ':'Descanso. Sigue: ')+st.nextEx.n);
@@ -545,12 +560,12 @@ function openSheet(complete){
  const done={};steps.forEach((st,i)=>{if(i>idx&&!finished)return;const k=pk(st.n==='Preparación'?'preparación':st.n==='Enfriamiento'?'enfriamiento':(st.pn||st.n));const t=finished||i<idx?st.d:st.d-remain;done[k]=(done[k]||0)+Math.max(0,t)});
  pending.vals=Object.fromEntries(Object.entries(done).filter(([k,v])=>v>0).map(([k,v])=>[k,m1(v)]));
  pending.fmt={prep:r.prep,cool:finished?r.cool:Math.round(done[pk('enfriamiento')]||0),laps:pending.laps,items:r.items.map(x=>({n:x.n,d:x.d}))};
- $('svals').innerHTML=r.fields.length?'<div class="g2">'+r.fields.map((f,i)=>'<div><label class="f" for="sv'+i+'">'+esc(f)+'</label><input type="number" step="any" inputmode="decimal" id="sv'+i+'" data-f="'+esc(f)+'"></div>').join('')+'</div>':'';
+ $('svals').innerHTML=r.fields.length?'<div class="g2">'+r.fields.map((f,i)=>'<div><label class="f" for="sv'+i+'">'+esc(f)+'</label><input type="text" inputmode="decimal" id="sv'+i+'" data-f="'+esc(f)+'"></div>').join('')+'</div>':'';
  $('sheet').hidden=false;
 }
 $('sok').addEventListener('click',async()=>{
  if(!pending)return;
- document.querySelectorAll('#svals input').forEach(el=>{if(el.value!=='')pending.vals[el.dataset.f]=Number(el.value)});
+ document.querySelectorAll('#svals input').forEach(el=>{const v=num(el.value);if(v!=null)pending.vals[el.dataset.f]=v});
  const p=pending;pending=null;$('sheet').hidden=true;
  await putSession(p);
  if(!finished)load();
@@ -567,7 +582,12 @@ function renderProg(){
  const today=new Date(),tk=ymd(today);
  // week + goal
  const m0=monday(today),wkDates=[];for(let i=0;i<7;i++){const d=new Date(m0);d.setDate(m0.getDate()+i);wkDates.push(ymd(d))}
- const wkS=hist.filter(h=>wkDates.includes(h.date)),wkDays=new Set(wkS.map(h=>h.date)).size;
+ const isSt=h=>S.routines.some(r=>r.kind==='stretch'&&r.name===h.routine)||h.routine==='Estiramiento';
+ const wkS=hist.filter(h=>wkDates.includes(h.date)),wkDays=new Set(wkS.filter(h=>!isSt(h)).map(h=>h.date)).size;
+ const stDays=new Set(hist.filter(isSt).map(h=>h.date));
+ $('stwk').innerHTML=wkDates.map((k,i)=>'<span class="'+(stDays.has(k)?'on':'')+(k===tk?' td':'')+'">'+['L','M','M','J','V','S','D'][i]+'</span>').join('');
+ $('sttxt').textContent=wkDates.filter(k=>stDays.has(k)).length+' de 7 días';
+ {let c=0;const x=new Date(today);if(!stDays.has(tk))x.setDate(x.getDate()-1);while(stDays.has(ymd(x))){c++;x.setDate(x.getDate()-1)}$('ststreak').textContent=c?c+(c===1?' día seguido':' días seguidos'):'';}
  $('goalin').value=S.goal;
  $('goaltxt').textContent=wkDays+' de '+S.goal+' días';
  $('goalfill').style.width=Math.min(100,wkDays/S.goal*100)+'%';
@@ -714,11 +734,11 @@ let mainSel=null;
 function showTab(t){
  const stage=$('stage'),stIdx=S.routines.findIndex(r=>r.kind==='stretch');
  if(t==='est'){
-  $('estslot').appendChild(stage);
+  $('estslot').appendChild(stage);stage.classList.add('est');stage.querySelector('#top h1').textContent='Estiramiento';
   if(!running&&stIdx>=0&&S.sel!==stIdx){mainSel=S.sel;S.sel=stIdx;save();renderSel();renderEd();load()}
   renderEst();
  }else if(stage.parentNode.id==='estslot'){
-  $('t-timer').prepend(stage);
+  $('t-timer').prepend(stage);stage.classList.remove('est');stage.querySelector('#top h1').textContent='Intervalos';
   if(!running&&R().kind==='stretch'&&mainSel!=null&&S.routines[mainSel]){S.sel=mainSel;save();renderSel();renderEd();load()}
  }
  document.querySelectorAll('.tab').forEach(el=>el.hidden=el.id!=='t-'+t);
@@ -742,7 +762,7 @@ function mFill(f,vals){
  $('mfmt').innerHTML='<p class="note" style="grid-column:1/-1;margin:0">Tiempos en minutos y segundos.</p>'+tIn('fp','Calentamiento',f.prep)+
   f.items.map((x,i)=>tIn('fi'+i,x.n||'Intervalo '+(i+1),x.d,'data-n="'+esc(x.n)+'" class="fi"')).join('')+
   numIn('fl','Vueltas',f.laps,'step="1"')+tIn('fc','Vuelta a la calma',f.cool);
- $('mvals').innerHTML=r.fields.map((k,i)=>numIn('mv'+i,k,vals[k]??'','data-f="'+esc(k)+'"')).join('');
+ $('mvals').innerHTML=r.fields.map((k,i)=>'<div><label class="f" for="mv'+i+'">'+esc(k)+'</label><input type="text" inputmode="decimal" id="mv'+i+'" data-f="'+esc(k)+'" value="'+(vals[k]!=null?esc(String(vals[k]).replace('.',',')):'')+'"></div>').join('');
  mTot();
 }
 function readFmt(){
@@ -788,7 +808,7 @@ $('mform').addEventListener('submit',async e=>{
   if(f.prep)o.vals[pk('preparación')]=m1(f.prep);
   f.items.forEach(x=>{const k=pk(x.n);o.vals[k]=m1((o.vals[k]||0)*60+x.d*f.laps)});
   if(f.cool)o.vals[pk('enfriamiento')]=m1(f.cool);
-  $('mvals').querySelectorAll('input[data-f]').forEach(el=>{if(el.value!=='')o.vals[el.dataset.f]=Number(el.value)});
+  $('mvals').querySelectorAll('input[data-f]').forEach(el=>{const v=num(el.value);if(v!=null)o.vals[el.dataset.f]=v});
  }
  mEdit=null;$('mform').hidden=true;$('addbtn').hidden=false;
  await putSession(o);
@@ -915,7 +935,7 @@ $('lock').addEventListener('click',()=>{if(!locked)setLock(true)});
 $('lockov').addEventListener('click',e=>e.preventDefault());
 setLock(false);
 
-$('testv').addEventListener('click',()=>{unlock();const was=S.voice;S.voice=true;say('Descanso. Sigue: sentadillas');S.voice=was});
+$('testv').addEventListener('click',()=>{say('Descanso. Sigue: sentadillas',true);unlock()});
 
 renderPlan();
 renderSel();renderEd();load();renderProg();renderToday();
