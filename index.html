@@ -49,6 +49,11 @@ input[type=text],input[type=number]{width:100%;height:46px;border-radius:12px;bo
 #stage.hasfig #clock{font-size:clamp(72px,22vw,150px)}
 #fig{width:min(300px,78vw);height:auto;display:none;margin:4px 0 2px;color:#fff}
 #stage.hasfig #fig{display:block}
+#fig3{display:none;width:min(420px,100%);height:min(36svh,300px);border-radius:18px;background:radial-gradient(circle at 50% 45%,#3a4048,#1b1d20 80%);touch-action:pan-y;margin:0 0 10px}
+.f3d #stage.hasfig #fig{display:none}
+.f3d #stage.hasfig #fig3{display:block}
+.f3d #stage.hasfig #phase{font-size:clamp(22px,6.4vw,38px)}
+.exl img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#2a2e33;display:block}
 #figlab{font-size:14px;opacity:.85;display:none}
 #fig .figarr{stroke:#111}
 #fig .mv{stroke:#ffd21f}
@@ -84,6 +89,7 @@ input[type=text],input[type=number]{width:100%;height:46px;border-radius:12px;bo
   <div id="top"><h1>Intervalos</h1><select id="rsel" aria-label="Rutina"></select><button id="lock" aria-label="Bloquear pantalla"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="lockarc" d="M8 11V7a4 4 0 0 1 8 0"/></svg></button></div>
   <div id="mid">
     <svg id="fig" viewBox="0 0 205 135" aria-hidden="true"></svg>
+    <canvas id="fig3" aria-hidden="true"></canvas>
     <div id="figlab"></div>
     <p id="phase">Listo</p>
     <div id="clock" class="num">0:00</div>
@@ -587,7 +593,7 @@ function paint(){
   if(tgt!==panelFor){if(panelFor)saveRepPanel();panelFor=tgt;$('rp').hidden=!tgt;if(tgt){$('rpl').textContent='¿Cuántas '+tgt.toLowerCase()+' hiciste?';const v=liveReps[tgt]||{};$('rpn').value=v.n!=null?v.n:'';$('rpk').checked=!!v.k;$('rpk').parentNode.hidden=!kneeable(tgt)}}}
  const fx=finished?null:(st.ex&&st.ex.f?st.ex:(st.nextEx&&st.nextEx.f?st.nextEx:null));
  $('stage').classList.toggle('hasfig',!!fx);
- if(fx){$('fig').dataset.f=fx.f;$('figlab').textContent=st.nextEx?'Próximo: '+fx.n:'';}else delete $('fig').dataset.f;
+ if(fx){$('fig').dataset.f=fx.f;$('fig').dataset.s=side2(fx.n)?'2':'1';$('figlab').textContent=st.nextEx?'Próximo: '+fx.n:'';}else delete $('fig').dataset.f;
  const cur=document.querySelector('#exlist .cur');if(cur)cur.classList.remove('cur');
  if(st.l&&R().kind==='stretch'){const b=document.querySelector('#exlist button[data-l="'+st.l+'"]');if(b)b.classList.add('cur')}
 }
@@ -1002,6 +1008,37 @@ function figLoop(ts){
  requestAnimationFrame(figLoop);
 }
 requestAnimationFrame(figLoop);
+/* figuras 3D (figura3d.js). Si el teléfono no puede, quedan los muñequitos de arriba */
+function side2(n){return /(lado|pierna) 2\s*$/i.test(n||'')}
+const thumbs={};
+function thumb(x){return x.f?thumbs[x.f+(side2(x.n)?'2':'1')]:null}
+(async()=>{
+ try{
+  const {Figura,EX}=await import('./figura3d.js');
+  const pic={catcow:.5,wgs:.45,wall:.76,ankle:.45,cossack:0,fig4:.45,quad:.22,walkout:.5,ham:.45,deep:.4};
+  const cv=$('fig3'),tc=document.createElement('canvas');
+  tc.style.cssText='position:absolute;left:-999px;top:0;width:220px;height:165px';document.body.append(tc);
+  const tf=new Figura(tc);tf.snap=true;
+  for(const k in EX)for(const m of EX[k].side?[0,1]:[0]){tf.set(k,!!m);tf.frame(pic[k]);thumbs[k+(m?'2':'1')]=tc.toDataURL('image/png')}
+  tf.r.dispose();tf.r.forceContextLoss();tc.remove();
+  const f=new Figura(cv);let key='',u=0,last=0,az=0,p=null;
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();document.body.classList.remove('f3d')});
+  cv.addEventListener('webglcontextrestored',()=>document.body.classList.add('f3d'));
+  cv.addEventListener('pointerdown',e=>{p=[e.clientX,az];try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  cv.addEventListener('pointermove',e=>{if(p){az=p[1]+(e.clientX-p[0])*.012}});
+  ['pointerup','pointercancel'].forEach(x=>cv.addEventListener(x,()=>{p=null}));
+  document.body.classList.add('f3d');renderEst();
+  const loop=ts=>{
+   requestAnimationFrame(loop);
+   if(ts-last<30)return;const dt=Math.min(.1,(ts-last)/1000);last=ts;
+   const d=$('fig').dataset;if(!d.f||!EX[d.f]||cv.offsetParent===null)return;
+   const k=d.f+d.s;if(k!==key){key=k;f.set(d.f,d.s==='2'&&!!EX[d.f].side);u=0;az=0}
+   if(reduce)u=pic[d.f];else u=(u+dt/EX[d.f].secs)%1;
+   f.az+=(az-f.az)*.25;f.frame(u);
+  };
+  requestAnimationFrame(loop);
+ }catch(e){console.warn('Figuras 3D no disponibles',e)}
+})();
 
 /* ---------- Estirar tab ---------- */
 function renderEst(){
@@ -1009,7 +1046,7 @@ function renderEst(){
  if(document.activeElement!==$('estw'))$('estw').value=r.items[0].d;
  if(document.activeElement!==$('estd'))$('estd').value=r.items[1]?r.items[1].d:0;
  $('estinfo').textContent=r.ex.length+' ejercicios · '+fmt(total(r))+' en total';
- $('exlist').innerHTML=r.ex.map((x,i)=>'<button data-l="'+(i+1)+'"><svg viewBox="0 0 205 135" data-f="'+esc(x.f||'')+'"></svg>'+esc(x.n)+'<small>'+(i+1)+' de '+r.ex.length+'</small></button>').join('');
+ $('exlist').innerHTML=r.ex.map((x,i)=>'<button data-l="'+(i+1)+'">'+(thumb(x)?'<img alt="" src="'+thumb(x)+'">':'<svg viewBox="0 0 205 135" data-f="'+esc(x.f||'')+'"></svg>')+esc(x.n)+'<small>'+(i+1)+' de '+r.ex.length+'</small></button>').join('');
  paint();
 }
 $('exlist').addEventListener('click',e=>{
